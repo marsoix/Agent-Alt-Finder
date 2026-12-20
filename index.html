@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AgentAltFinder — AI Agent Tool &amp; MCP Migration Comparison</title>
+  <meta name="description" content="Compare AI agent tools side by side: real migration tradeoffs, breaking changes, env swaps, and a shareable checklist for APIs, MCP servers, and CLIs.">
+  <link rel="canonical" href="https://agentaltfinder.example/">
+  <meta name="theme-color" content="#0d0d0f">
+  <meta name="color-scheme" content="dark">
+
+  <!-- Open Graph / social -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="AgentAltFinder">
+  <meta property="og:title" content="AgentAltFinder — replace agent tools without breaking the loop">
+  <meta property="og:description" content="Honest side-by-side agent tool comparisons, breaking-change warnings, env swaps, and an exportable migration checklist for APIs, MCP servers, and CLIs.">
+  <meta property="og:url" content="https://agentaltfinder.example/">
+  <meta property="og:image" content="https://agentaltfinder.example/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="AgentAltFinder — Replace the tool. Keep the agent running.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="AgentAltFinder — replace agent tools without breaking the loop">
+  <meta name="twitter:description" content="Compare AI agent APIs, MCP servers, and CLIs on equal criteria. Read the tradeoffs, then export a migration checklist.">
+  <meta name="twitter:image" content="https://agentaltfinder.example/og-image.png">
+
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Structured data: WebApplication -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "AgentAltFinder",
+    "url": "https://agentaltfinder.example/",
+    "description": "Interactive alternative finder and migration checklist for AI agent developers switching between APIs, MCP servers, and CLIs.",
+    "applicationCategory": "DeveloperApplication",
+    "applicationSubCategory": "API and MCP migration planning",
+    "operatingSystem": "Any modern browser",
+    "browserRequirements": "Requires JavaScript and localStorage for checklist progress",
+    "isAccessibleForFree": true,
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    "featureList": [
+      "Side-by-side comparison of agent tools on equal criteria",
+      "Breaking-change warnings for auth, payloads, and webhooks",
+      "Environment variable mapping",
+      "Checkable migration steps saved in browser localStorage",
+      "Markdown checklist copy and download",
+      "Shareable comparison URLs"
+    ],
+    "publisher": {
+      "@type": "Organization",
+      "name": "AgentAltFinder"
+    }
+  }
+  </script>
+
+  <!-- Structured data: FAQPage (mirrors the visible FAQ below) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "Is AgentAltFinder free to use?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. AgentAltFinder runs entirely in your browser as a static page with no account or paywall. Checklist progress is saved in localStorage on your device, and a shareable link carries only the selected comparison pair in its query parameters."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How do I migrate an AI agent tool without breaking tool-calling loops?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Keep the tool name, description, and JSON schema the model already uses, and put the new provider behind an adapter that returns the same normalized output shape. Classify errors as retryable or terminal, enforce a retry budget, shadow-run real calls, then switch traffic with a feature flag that can route back to the old provider without redeploying the agent."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Which agent tool migrations are lowest risk?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Swaps that keep the same data model and only change auth or field names are lowest risk, such as Brave Search to Serper or Resend to Postmark. High-effort paths change the billing model or execution model: Stripe to a merchant of record, Twilio to Telnyx Call Control, Browser Use to Playwright, and ChromaDB to embedded LanceDB. Effort always depends on which features you actually use, so read the breaking changes for your pair first."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Are the pricing and rate-limit figures exact?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "They are engineering estimates for planning, not live vendor quotes. AI infrastructure pricing, rate limits, and API payloads change often, and usage patterns such as retries, content extraction, and model choice can shift real costs substantially. Confirm current terms with each vendor and run a shadow test on your own traffic before cutover."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "How should I compare credit-based and per-request pricing for agents?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Model cost per successful task, not cost per API call. Multiply average calls per task by retry overhead, add feature-specific charges such as full-page extraction or premium voices, and include the token cost of larger payloads. A credit pool with a lower headline rate can be more expensive if retries and fan-out burn credits faster than expected."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "Can I share a specific side-by-side comparison?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Yes. The URL is kept in sync with query parameters such as ?from=tavily&to=firecrawl. Copy the address bar or use the Copy link button in the workspace to share that exact pair. The recipient sees the same source tool, alternative, and comparison canvas; checklist checkmarks stay local to each browser."
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "What should I validate before switching MCP servers?",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "Diff the advertised tool catalog, names, and schemas; compare auth scopes and database roles; mirror read-only calls to the new server and compare normalized outputs, latency, and error classes; and keep write or destructive tools behind dry-runs or approval. Flip read traffic first and leave the old server configured for rollback."
+        }
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="AgentAltFinder — back to top">
+        <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+          <rect width="32" height="32" rx="8" fill="#a3e635"/>
+          <path d="M8.5 22.5 16 8.5l7.5 14" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M12.2 17.6h7.6" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round"/>
+        </svg>
+        <span class="brand-name">AgentAlt<span class="brand-name-dim">Finder</span></span>
+      </a>
+
+      <nav class="primary-nav" aria-label="Primary">
+        <a href="#workspace">Workspace</a>
+        <a href="#playbook">Playbook</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <a class="btn btn-outline btn-compact header-cta" href="#finder">
+          Find a swap
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="mobileNav" aria-label="Open navigation menu">
+          <span class="menu-toggle-bars" aria-hidden="true"><span></span><span></span></span>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-nav" id="mobileNav" aria-label="Mobile" hidden>
+      <div class="container mobile-nav-inner">
+        <a href="#workspace">Migration workspace</a>
+        <a href="#playbook">Migration playbook</a>
+        <a href="#faq">FAQ</a>
+        <a href="#finder" class="mobile-nav-cta">Find a swap <span aria-hidden="true">→</span></a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ──────────────────────────────────────────────────────────────
+         HERO — the "Replace this tool" search is the primary control
+         ────────────────────────────────────────────────────────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-backdrop" aria-hidden="true"></div>
+      <div class="container hero-inner">
+        <div class="hero-top">
+          <div class="hero-copy">
+            <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Agent tool migration workspace</p>
+            <h1 id="hero-title">Replace the tool.<br><span class="hero-title-dim">Keep the agent running.</span></h1>
+            <p class="hero-lede">Honest side-by-side comparisons, breaking changes, env swaps, and a checkable migration plan for the APIs, MCP servers, and CLIs your agents depend on.</p>
+          </div>
+          <dl class="hero-stats" aria-label="Dataset coverage">
+            <div class="hero-stat">
+              <dt>Migration paths</dt>
+              <dd id="statPairs">19</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>Tools indexed</dt>
+              <dd id="statTools">28</dd>
+            </div>
+            <div class="hero-stat">
+              <dt>Categories</dt>
+              <dd id="statCategories">6</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-search-panel" id="finder">
+          <div class="search-panel-head">
+            <label class="micro-label" for="toolSearch">Replace this tool</label>
+            <span class="search-panel-meta">Search by current tool, replacement, or category</span>
+          </div>
+
+          <div class="search-combo">
+            <form class="hero-search" id="searchForm" role="search" autocomplete="off" novalidate>
+              <span class="hero-search-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.6 3.6"/></svg>
+              </span>
+              <input
+                id="toolSearch"
+                name="tool"
+                type="text"
+                placeholder="Tavily, Resend, Stripe, Supabase MCP…"
+                role="combobox"
+                aria-expanded="false"
+                aria-controls="searchSuggestions"
+                aria-autocomplete="list"
+                aria-describedby="searchHint"
+                autocapitalize="off"
+                spellcheck="false"
+              >
+              <kbd class="search-kbd" aria-hidden="true">/</kbd>
+              <button type="submit" class="btn btn-primary hero-search-btn">
+                Find alternatives
+                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" focusable="false"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </form>
+            <div class="search-suggestions" id="searchSuggestions" role="listbox" aria-label="Matching tools" hidden></div>
+          </div>
+
+          <div class="search-foot">
+            <span class="micro-label" id="searchHint">Popular right now</span>
+            <div class="quick-chips" id="quickChips" aria-label="Popular tools">
+              <button type="button" class="chip" data-from="tavily">Tavily</button>
+              <button type="button" class="chip" data-from="resend">Resend</button>
+              <button type="button" class="chip" data-from="stripe">Stripe</button>
+              <button type="button" class="chip" data-from="supabase-mcp">Supabase MCP</button>
+              <button type="button" class="chip" data-from="browser-use">Browser Use</button>
+              <button type="button" class="chip" data-from="elevenlabs">ElevenLabs</button>
+            </div>
+          </div>
+          <p class="sr-only" id="searchStatus" role="status" aria-live="polite"></p>
+        </div>
+
+        <div class="hero-footnote">
+          <span class="footnote-item"><span class="footnote-mark" aria-hidden="true">01</span>Equal criteria, no sponsored placements</span>
+          <span class="footnote-item"><span class="footnote-mark" aria-hidden="true">02</span>Breaking changes written as code consequences</span>
+          <span class="footnote-item"><span class="footnote-mark" aria-hidden="true">03</span>Share any matchup with a link</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────────
+         WORKSPACE — filter strip, source rail, alternatives, compare
+         ────────────────────────────────────────────────────────────── -->
+    <section class="workspace-section" id="workspace" aria-labelledby="workspace-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <p class="eyebrow">01 / Migration workspace</p>
+            <h2 id="workspace-title">Compare the swap before you touch the code.</h2>
+          </div>
+          <p class="section-lede">Pick what you run today, weigh replacements on equal criteria, then open a migration plan you can actually execute.</p>
+        </div>
+
+        <div class="filter-strip">
+          <div class="category-tabs" id="categoryTabs" role="group" aria-label="Filter migration paths by category"></div>
+          <button type="button" class="link-btn filter-share" id="copyLinkTop" title="Copy a shareable link to this comparison">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.6 9.4a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8"/><path d="M9.4 6.6a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8"/></svg>
+            <span id="copyLinkTopLabel">Copy link</span>
+          </button>
+        </div>
+
+        <div class="workspace-grid">
+          <aside class="source-panel" aria-labelledby="source-title">
+            <div class="panel-head">
+              <span class="step-index" aria-hidden="true">01</span>
+              <div>
+                <h3 id="source-title">Your current tool</h3>
+                <p>Pick what you are running today.</p>
+              </div>
+            </div>
+            <div class="source-list" id="sourceList" role="group" aria-label="Current tools"></div>
+            <div class="source-foot">
+              <span class="micro-label">In the index</span>
+              <p id="sourceFootText">19 migration paths across 28 tools in 6 categories.</p>
+            </div>
+          </aside>
+
+          <div class="workspace-main">
+            <div class="alt-section" aria-labelledby="alt-title">
+              <div class="alt-head">
+                <div class="alt-head-copy">
+                  <span class="step-index" aria-hidden="true">02</span>
+                  <div>
+                    <h3 id="altTitle">Choose a replacement</h3>
+                    <p id="altSubtitle">Pick a card to compare it and open its migration plan.</p>
+                  </div>
+                </div>
+                <span class="alt-count" id="altCount">2 paths</span>
+              </div>
+              <div class="alt-grid" id="altGrid" aria-live="polite"></div>
+            </div>
+
+            <div class="compare-panel" id="compare" aria-labelledby="compareTitle">
+              <div id="compareMount">
+                <noscript>
+                  <p class="noscript-note">Enable JavaScript to use the interactive comparison workspace. The migration playbook and FAQ below remain readable without it.</p>
+                </noscript>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="principles" aria-label="How the workspace works">
+          <div class="principle">
+            <span class="principle-num" aria-hidden="true">01</span>
+            <div>
+              <h3>One criterion, two tools</h3>
+              <p>Pricing, MCP/CLI support, payload quality, rate-limit posture, and best fit sit on equal rows. No weighted scores hiding the tradeoff.</p>
+            </div>
+          </div>
+          <div class="principle">
+            <span class="principle-num" aria-hidden="true">02</span>
+            <div>
+              <h3>Consequences, not marketing</h3>
+              <p>Every path names the header swap, field rename, webhook signature, or credit-burn trap that breaks a migration in production.</p>
+            </div>
+          </div>
+          <div class="principle">
+            <span class="principle-num" aria-hidden="true">03</span>
+            <div>
+              <h3>Checklist in your browser</h3>
+              <p>Progress persists in localStorage on this device. Export the plan as Markdown when you are ready to share it with your team.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────────
+         PLAYBOOK — indexable editorial guides
+         ────────────────────────────────────────────────────────────── -->
+    <section class="playbook-section" id="playbook" aria-labelledby="playbook-title">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-head-copy">
+            <p class="eyebrow">02 / Migration playbook</p>
+            <h2 id="playbook-title">Field notes for swapping agent infrastructure.</h2>
+          </div>
+          <p class="section-lede">Three code-first guides to the parts that break after the API key changes: loops, unit economics, and MCP trust boundaries.</p>
+        </div>
+
+        <div class="playbook">
+          <!-- Guide 01 -->
+          <article class="guide" id="migrate-tool-calling-loops">
+            <header class="guide-head">
+              <span class="guide-index" aria-hidden="true">01</span>
+              <div>
+                <p class="micro-label">Reliability · 7 min read</p>
+                <h3>How to Migrate an AI Agent Tool Without Breaking Tool-Calling Loops</h3>
+              </div>
+            </header>
+            <div class="guide-layout">
+              <div class="prose">
+                <p class="prose-lead">Most tool migrations fail in the agent loop, not in the HTTP client. By the time you swap a provider, the model has already learned a tool name, a JSON schema, a description, and the shape of previous observations in the transcript. Change any of those and you are not just changing vendors; you are changing how the model decides what to do next.</p>
+                <p>The reliable pattern is to keep the model-facing contract fixed and move the provider behind an adapter. The agent should not know that Tavily became Exa, or that Resend became Postmark, until your evaluation suite says the new executor is at least as good.</p>
+
+                <h4>1. Freeze the tool contract before touching the implementation</h4>
+                <p>Write down three things for every tool the agent can call: its name, its JSON schema (including required fields and enums), and the maximum shape of the result that re-enters the context window. Treat those as a public interface. If the model currently calls <code>web_search</code>, the new implementation is still called <code>web_search</code>, even if the vendor’s SDK calls it <code>search</code>.</p>
+                <p>Keep the tool description honest, though. If the replacement no longer returns a synthesized answer, remove “returns a direct answer” from the description and add “returns ranked sources with snippets.” Changing behavior silently is worse than changing the contract deliberately.</p>
+
+                <h4>2. Normalize payloads before they reach the context window</h4>
+                <p>Provider payloads are designed for breadth, not for your agent’s context budget. Normalize each response to a small, stable object inside the executor, and cap field lengths there rather than in the prompt. The example below keeps the model-facing schema intact while Firecrawl’s nested <code>data.web</code> shape and field names stop at the adapter boundary.</p>
+                <pre class="code-block" tabindex="0" aria-label="JavaScript adapter that normalizes Firecrawl search results"><code>// The model still calls web_search({ query, limit }).
+// Only this executor changes when the vendor changes.
+async function runWebSearch({ query, limit }) {
+  const res = await fetch("https://api.firecrawl.dev/v2/search", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ query, limit }),
+  });
+
+  if (!res.ok) throw new ToolError("search_unavailable", res.status);
+
+  const { data } = await res.json();
+  return data.web.map((r) => ({
+    title: r.title,
+    url: r.url,
+    snippet: (r.description ?? "").slice(0, 600),
+  }));
+}</code></pre>
+                <p>Size limits are part of the contract. A search tool that returned 400-character snippets on Monday and returns 6,000-character markdown pages on Tuesday will silently eat the working memory your agent needs for reasoning. Cap characters per result and cap total results.</p>
+
+                <h4>3. Treat errors as loop control flow</h4>
+                <p>An agent loop reacts to tool errors by retrying, re-planning, or apologizing to the user. Raw provider exceptions leak vendor-specific detail and invite bad retries. Normalize failures into a few classes the model can act on, and let the runtime own the retry policy:</p>
+                <ul>
+                  <li><strong>Retryable:</strong> rate limits, timeouts, and 5xx responses. Retry with jitter and a hard budget, then surface a concise <code>unavailable</code> observation.</li>
+                  <li><strong>Correctable:</strong> invalid arguments or empty queries. Return a short validation message so the model can fix the call once.</li>
+                  <li><strong>Terminal:</strong> bad credentials, revoked scopes, or blocked recipients. Stop the loop and alert your team instead of letting the model retry a broken account.</li>
+                </ul>
+                <p>Side-effecting tools need one more rule: retries must be idempotent on your side. Do not assume the new vendor honors the old vendor’s idempotency header. Key a dedupe record on the tool-call ID plus a hash of the arguments, and write it before the outbound request.</p>
+
+                <h4>4. Shadow on real traces, then cut over behind a flag</h4>
+                <p>Replay 50 to 100 production-like tool calls through the new executor and compare task outcomes, not string equality. Two search APIs may return different URLs and still answer the user’s question; a payment API that returns a different object may still grant the same entitlement. Score task success, error rate, payload tokens, and p95 latency against the old path.</p>
+                <p>Cut over with a provider flag checked inside the adapter, so rollback is a configuration change rather than a redeploy. Keep both credentials active for at least one traffic cycle, and remember that changing the tool schema during cutover also invalidates any prompt cache keyed on tool definitions.</p>
+              </div>
+
+              <aside class="guide-aside" aria-label="Loop-safety checklist">
+                <div class="aside-card">
+                  <p class="micro-label">Loop-safety checklist</p>
+                  <h4>Before the flag flips</h4>
+                  <ul class="check-list">
+                    <li>Tool name, description, and JSON schema unchanged or deliberately versioned</li>
+                    <li>Output normalized and length-capped inside the adapter</li>
+                    <li>Errors split into retryable, correctable, and terminal classes</li>
+                    <li>Retry budget and consecutive-call cap enforced by the runtime</li>
+                    <li>Write tools deduplicated on a business key, not a vendor header</li>
+                    <li>Replay set passes on task success, tokens, and p95 latency</li>
+                  </ul>
+                </div>
+                <div class="aside-note">
+                  <p class="micro-label">Rule of thumb</p>
+                  <p>If rollback needs a prompt edit, it is not a rollback plan. Keep the model-facing contract stable enough that switching back is one flag.</p>
+                </div>
+                <a class="aside-link" href="?from=tavily&to=firecrawl">Open the Tavily → Firecrawl migration plan <span aria-hidden="true">→</span></a>
+              </aside>
+            </div>
+          </article>
+
+          <!-- Guide 02 -->
+          <article class="guide" id="credit-vs-per-request-pricing">
+            <header class="guide-head">
+              <span class="guide-index" aria-hidden="true">02</span>
+              <div>
+                <p class="micro-label">Unit economics · 8 min read</p>
+                <h3>Comparing Credit-Based vs. Per-Request Pricing in High-Volume Agent Workflows</h3>
+              </div>
+            </header>
+            <div class="guide-layout">
+              <div class="prose">
+                <p class="prose-lead">A credit price and a per-request price are not comparable until both are converted into cost per successful task. Agents fan out, retry, enrich, and sometimes read ten pages to answer one question. The vendor’s unit is rarely the unit your finance team budgets.</p>
+
+                <h4>Two meters, two kinds of risk</h4>
+                <p><strong>Credit-based pricing</strong> sells a pool of abstract units. A basic search might cost one credit, a deeper search two, and a full-page extraction several more. Credits make invoices predictable at low volume, but the burn rate changes with product features and retry behavior. Unused credits can expire, and a single pool is often shared by interactive and batch workloads.</p>
+                <p><strong>Per-request pricing</strong> bills each API call directly and usually adds separate meters for heavy extras such as content extraction, premium voices, or overage. The unit price feels transparent, yet the final bill still depends on how many calls your agent makes and which optional fields it requests. Either model can be cheaper; the difference is where variability lands.</p>
+
+                <h4>A worked example: 100,000 agent tasks</h4>
+                <p>Assume an agent handles 100,000 research tasks a month, makes 1.6 searches per task, and retries 8% of searches after transient errors. In 30% of tasks it reads two result pages for detail. The prices below are illustrative, but the structure mirrors real search API plans.</p>
+                <div class="table-scroll" tabindex="0" aria-label="Monthly cost comparison table">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Cost line</th>
+                        <th scope="col">Credit-metered Search A</th>
+                        <th scope="col">Per-request Search B</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row">List price</th>
+                        <td>$5 per 1,000 credits; 1 credit per standard search, snippets included</td>
+                        <td>$0.004 per search + $0.002 per extracted page</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Searches before retries</th>
+                        <td class="num">160,000 credits</td>
+                        <td class="num">160,000 searches</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Retry overhead at 8%</th>
+                        <td class="num">+12,800 credits</td>
+                        <td class="num">+12,800 billed searches</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Page extraction</th>
+                        <td>Included in the standard credit</td>
+                        <td class="num">60,000 pages</td>
+                      </tr>
+                      <tr>
+                        <th scope="row">Monthly estimate</th>
+                        <td class="num"><strong>$864.00</strong> standard</td>
+                        <td class="num"><strong>$811.20</strong> ($691.20 + $120.00)</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p>Now change one assumption: 25% of searches use the credit provider’s advanced depth, which costs one extra credit. That adds 43,200 credits, or about $216 a month, and Search A becomes roughly $1,080. The per-request provider does not change price, but if your extraction share rises from 30% to 60%, its bill grows to $1,075.20. The cheaper vendor depends on workload mix, not on the headline rate.</p>
+
+                <h4>Where credit pools hide cost</h4>
+                <ul>
+                  <li><strong>Depth multipliers:</strong> one “search” can silently become two or three credits when the agent asks for more thorough results or a synthesized answer.</li>
+                  <li><strong>Feature burn:</strong> markdown extraction, raw HTML, and premium voices usually cost more credits than the base request. Retries burn credits too.</li>
+                  <li><strong>Shared ceilings:</strong> batch crawls and live agent calls draw from one pool. A large ingestion job can push interactive calls into overage or throttling.</li>
+                  <li><strong>Payload tokens:</strong> the search invoice is not the whole bill. Larger snippets and full pages add model input tokens on the next turn, often at a higher effective cost than the search itself.</li>
+                  <li><strong>Expiry and refunds:</strong> prepaid credits may expire or become non-refundable, which turns unused capacity into a cost rather than a buffer.</li>
+                </ul>
+
+                <h4>A budgeting model that survives real traffic</h4>
+                <p>Instrument your traces first, then price the workflow. A practical formula for either pricing model is:</p>
+                <pre class="code-block" tabindex="0" aria-label="Cost per successful task formula"><code>cost_per_successful_task =
+    provider_fee_per_call × calls_per_task × (1 + retry_rate)
+  + feature_fees_per_task
+  + payload_tokens_per_task × model_input_price
+  + storage_or_voice_overage_per_task</code></pre>
+                <p>Track that number weekly by tool and by agent version. Cap fan-out per task, cache repeated lookups inside a session, prefer compact snippets before full pages, and review credit burn after every prompt change. A pricing migration is really a telemetry migration: if you cannot measure calls per successful task before switching, you will not know which invoice is cheaper until the first full month closes.</p>
+              </div>
+
+              <aside class="guide-aside" aria-label="Pricing worksheet">
+                <div class="aside-card">
+                  <p class="micro-label">Buyer’s worksheet</p>
+                  <h4>Four numbers to collect first</h4>
+                  <dl class="aside-stats">
+                    <div><dt>Calls per successful task</dt><dd>From traces, not estimates</dd></div>
+                    <div><dt>Retry rate</dt><dd>429s, timeouts, and empty-result retries</dd></div>
+                    <div><dt>Feature fees</dt><dd>Extraction, depth, premium voices</dd></div>
+                    <div><dt>Payload tokens</dt><dd>Counted at your model’s input price</dd></div>
+                  </dl>
+                </div>
+                <div class="aside-note">
+                  <p class="micro-label">The trap</p>
+                  <p>Comparing a basic-search credit to an all-in per-request price when most of your tasks extract full pages or use advanced depth.</p>
+                </div>
+                <a class="aside-link" href="?from=tavily&to=exa">Open the Tavily → Exa migration plan <span aria-hidden="true">→</span></a>
+              </aside>
+            </div>
+          </article>
+
+          <!-- Guide 03 -->
+          <article class="guide" id="validate-mcp-servers-shadow-mode">
+            <header class="guide-head">
+              <span class="guide-index" aria-hidden="true">03</span>
+              <div>
+                <p class="micro-label">MCP &amp; security · 6 min read</p>
+                <h3>Validating New MCP Servers in Shadow Mode Before Full Cutover</h3>
+              </div>
+            </header>
+            <div class="guide-layout">
+              <div class="prose">
+                <p class="prose-lead">An MCP server is not a passive HTTP endpoint. It advertises tools, descriptions, schemas, and sometimes resources or prompts; the model reads that catalog at runtime and chooses what to call. Swapping Supabase MCP for a generic Postgres MCP server can therefore change agent behavior before a single row is returned.</p>
+                <p>Shadow mode gives you evidence without giving the new server authority. Run the candidate beside the current server, mirror the calls you consider safe, and compare what the model chose, what arguments it produced, and what came back.</p>
+
+                <h4>What shadow mode means for an MCP server</h4>
+                <p>Keep one model-facing contract and route execution behind it. The primary server returns the real result; the candidate receives a mirrored copy of read-only calls and writes its response to an evaluation log. Write, delete, and DDL tools stay disabled on the candidate until read parity is proven.</p>
+                <pre class="code-block" tabindex="0" aria-label="Diagram of a shadow-mode MCP router"><code>agent ──▶ stable tool alias ──▶ router ──▶ primary MCP server ──▶ result
+                                      │
+                                      └──▶ candidate MCP server (read-only mirror)
+                                                 │
+                                                 ▼
+                                      eval log: output · latency · errors</code></pre>
+                <p>If your agent runtime cannot dual-execute, capture real tool calls and arguments from traces and replay them against the candidate offline. The point is the same: compare on realistic inputs while production still depends on the proven server.</p>
+
+                <h4>Diff the tool catalog before you replay calls</h4>
+                <p>List the tools each server advertises and compare names, descriptions, required fields, enums, and return envelopes. Names matter because prompts, allowlists, and evaluation fixtures reference them. Descriptions matter because they are the model’s decision surface: a vague description on the new server can make the model pick the wrong tool even when the schema is identical.</p>
+                <ul>
+                  <li><strong>Renamed tools:</strong> <code>execute_sql</code> becoming <code>query</code> breaks any allowlist or prompt example that names the old tool.</li>
+                  <li><strong>Missing management tools:</strong> removing <code>apply_migration</code>, advisors, or branch tools means the agent can no longer perform those tasks; decide where they move before cutover.</li>
+                  <li><strong>Changed safety defaults:</strong> a generic query tool that runs in a read-only transaction behaves differently from a project-scoped SQL tool that allows writes. Test the failure path, not only the happy path.</li>
+                  <li><strong>Broader auth scopes:</strong> a candidate that asks for account-wide tokens or a superuser database role is a regression, even if it is convenient.</li>
+                </ul>
+
+                <h4>Score behavior, not raw JSON equality</h4>
+                <p>Two SQL servers will rarely format rows, column order, or error messages identically. Normalize each response to the fields your agent actually consumes, then score agreement on those fields. Track five metrics: tool-selection accuracy against the current baseline, the share of arguments that validate against the schema, semantic output agreement, error and empty-result rate, and p95 latency. Add payload tokens per call so a more verbose server does not quietly inflate model cost.</p>
+                <p>For write tools, shadow mode alone is not enough because a mirrored write changes state twice. Use a dry-run mode, a staging project, or an explicit approval gate. Wrap the call with an idempotency key derived from the tool-call ID, and confirm that a replayed request returns the original result instead of applying the change again.</p>
+
+                <h4>Exit criteria and a clean rollback</h4>
+                <p>Promote read traffic after 50 to 100 representative calls over at least one normal traffic cycle. Require zero unresolved tool references in prompts or allowlists, no expansion of credentials, error and latency budgets inside agreed bounds, and a human review of the catalog diff. Pin the MCP server version in production so an upstream release cannot change tool definitions underneath your agent.</p>
+                <p>When you flip the router, keep the old server configured and its credentials valid until the rollback window closes. The cleanest rollback is a router flag, not a redeployment. If the candidate fails, route reads back to the primary, keep the candidate disabled, and attach the failing traces to the migration ticket.</p>
+              </div>
+
+              <aside class="guide-aside" aria-label="Shadow-mode scorecard">
+                <div class="aside-card">
+                  <p class="micro-label">Shadow-mode scorecard</p>
+                  <h4>Promotion gates</h4>
+                  <ul class="check-list">
+                    <li>Catalog diff reviewed: names, schemas, descriptions, annotations</li>
+                    <li>50–100 real read calls mirrored on the candidate</li>
+                    <li>Tool-selection accuracy at or above baseline</li>
+                    <li>p95 latency and payload tokens inside budget</li>
+                    <li>Write and DDL tools disabled or dry-run only</li>
+                    <li>Router rollback flag tested in staging</li>
+                  </ul>
+                </div>
+                <div class="aside-note aside-note-warn">
+                  <p class="micro-label">Red flag</p>
+                  <p>A candidate that needs broader OAuth scopes or a superuser database role than the server it replaces. Fix least privilege before chasing feature parity.</p>
+                </div>
+                <a class="aside-link" href="?from=supabase-mcp&to=postgres-mcp">Open the Supabase MCP → Postgres MCP plan <span aria-hidden="true">→</span></a>
+              </aside>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ──────────────────────────────────────────────────────────────
+         FAQ — answers mirror the FAQPage JSON-LD in <head>
+         ────────────────────────────────────────────────────────────── -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-title">
+      <div class="container faq-layout">
+        <div class="faq-intro">
+          <p class="eyebrow">03 / FAQ</p>
+          <h2 id="faq-title">Answers before you swap.</h2>
+          <p class="faq-lede">Short, practical answers on cost, risk, shareable links, and cutting over without surprising your agent.</p>
+          <a class="link-btn faq-back" href="#finder">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 8H3M7 4 3 8l4 4"/></svg>
+            Search a tool from the top
+          </a>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q1" aria-expanded="true" aria-controls="faq-a1">
+                <span>Is AgentAltFinder free to use?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a1" role="region" aria-labelledby="faq-q1">
+              <p>Yes. AgentAltFinder runs entirely in your browser as a static page with no account or paywall. Checklist progress is saved in localStorage on your device, and a shareable link carries only the selected comparison pair in its query parameters.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q2" aria-expanded="false" aria-controls="faq-a2">
+                <span>How do I migrate an AI agent tool without breaking tool-calling loops?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a2" role="region" aria-labelledby="faq-q2" hidden>
+              <p>Keep the tool name, description, and JSON schema the model already uses, and put the new provider behind an adapter that returns the same normalized output shape. Classify errors as retryable or terminal, enforce a retry budget, shadow-run real calls, then switch traffic with a feature flag that can route back to the old provider without redeploying the agent.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q3" aria-expanded="false" aria-controls="faq-a3">
+                <span>Which agent tool migrations are lowest risk?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a3" role="region" aria-labelledby="faq-q3" hidden>
+              <p>Swaps that keep the same data model and only change auth or field names are lowest risk, such as Brave Search to Serper or Resend to Postmark. High-effort paths change the billing model or execution model: Stripe to a merchant of record, Twilio to Telnyx Call Control, Browser Use to Playwright, and ChromaDB to embedded LanceDB. Effort always depends on which features you actually use, so read the breaking changes for your pair first.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q4" aria-expanded="false" aria-controls="faq-a4">
+                <span>Are the pricing and rate-limit figures exact?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a4" role="region" aria-labelledby="faq-q4" hidden>
+              <p>They are engineering estimates for planning, not live vendor quotes. AI infrastructure pricing, rate limits, and API payloads change often, and usage patterns such as retries, content extraction, and model choice can shift real costs substantially. Confirm current terms with each vendor and run a shadow test on your own traffic before cutover.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q5" aria-expanded="false" aria-controls="faq-a5">
+                <span>How should I compare credit-based and per-request pricing for agents?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a5" role="region" aria-labelledby="faq-q5" hidden>
+              <p>Model cost per successful task, not cost per API call. Multiply average calls per task by retry overhead, add feature-specific charges such as full-page extraction or premium voices, and include the token cost of larger payloads. A credit pool with a lower headline rate can be more expensive if retries and fan-out burn credits faster than expected.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q6" aria-expanded="false" aria-controls="faq-a6">
+                <span>Can I share a specific side-by-side comparison?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a6" role="region" aria-labelledby="faq-q6" hidden>
+              <p>Yes. The URL is kept in sync with query parameters such as ?from=tavily&amp;to=firecrawl. Copy the address bar or use the Copy link button in the workspace to share that exact pair. The recipient sees the same source tool, alternative, and comparison canvas; checklist checkmarks stay local to each browser.</p>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3 class="faq-heading">
+              <button type="button" class="faq-question" id="faq-q7" aria-expanded="false" aria-controls="faq-a7">
+                <span>What should I validate before switching MCP servers?</span>
+                <span class="faq-icon" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-answer" id="faq-a7" role="region" aria-labelledby="faq-q7" hidden>
+              <p>Diff the advertised tool catalog, names, and schemas; compare auth scopes and database roles; mirror read-only calls to the new server and compare normalized outputs, latency, and error classes; and keep write or destructive tools behind dry-runs or approval. Flip read traffic first and leave the old server configured for rollback.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ──────────────────────────────────────────────────────────────
+       FOOTER
+       ────────────────────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="#top" aria-label="AgentAltFinder — back to top">
+            <svg class="brand-mark" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false">
+              <rect width="32" height="32" rx="8" fill="#a3e635"/>
+              <path d="M8.5 22.5 16 8.5l7.5 14" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M12.2 17.6h7.6" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round"/>
+            </svg>
+            <span class="brand-name">AgentAlt<span class="brand-name-dim">Finder</span></span>
+          </a>
+          <p>Independent migration notes for teams shipping AI agents. No sponsored rankings, no paywalled checklists — just the tradeoffs and the code consequences.</p>
+          <p class="footer-disclaimer">Pricing, limits, and API details are planning estimates. Verify current vendor documentation before a production cutover.</p>
+        </div>
+
+        <nav class="footer-col" aria-label="Workspace links">
+          <h3>Workspace</h3>
+          <a href="#finder">Replace this tool</a>
+          <a href="#workspace">Compare alternatives</a>
+          <a href="#workspace">Shareable matchups</a>
+          <a href="#faq">FAQ</a>
+        </nav>
+
+        <nav class="footer-col" aria-label="Playbook links">
+          <h3>Playbook</h3>
+          <a href="#migrate-tool-calling-loops">Migrating tool-calling loops</a>
+          <a href="#credit-vs-per-request-pricing">Credit vs. per-request pricing</a>
+          <a href="#validate-mcp-servers-shadow-mode">Shadow-testing MCP servers</a>
+        </nav>
+
+        <div class="footer-col footer-col-meta">
+          <h3>Built for operators</h3>
+          <ul class="footer-meta-list">
+            <li><span class="meta-dot" aria-hidden="true"></span>19 migration paths</li>
+            <li><span class="meta-dot" aria-hidden="true"></span>API, MCP, and CLI tools</li>
+            <li><span class="meta-dot" aria-hidden="true"></span>Local-only checklist progress</li>
+            <li><span class="meta-dot" aria-hidden="true"></span>Markdown export in one click</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <p>© 2026 AgentAltFinder. A static field guide for agent developers.</p>
+        <p>No account required · Progress stays in this browser</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ──────────────────────────────────────────────────────────────
+       MIGRATION DRAWER / DIALOG
+       ────────────────────────────────────────────────────────────── -->
+  <dialog class="migration-dialog" id="migrationDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-shell">
+      <header class="dialog-header">
+        <div class="dialog-topline">
+          <span class="micro-label" id="dialogKicker">Migration plan</span>
+          <button type="button" class="icon-btn" id="dialogClose" aria-label="Close migration plan">
+            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>
+          </button>
+        </div>
+        <div id="dialogHeaderMount"></div>
+      </header>
+      <div class="dialog-scroll" id="dialogScroll">
+        <div id="dialogBodyMount"></div>
+      </div>
+      <footer class="dialog-footer">
+        <p class="dialog-foot-note">Progress saves in this browser. Export the plan for your team.</p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-outline" id="dialogDownload">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v7.5M4.8 7.2 8 10.4l3.2-3.2M3 13.2h10"/></svg>
+            Download .md
+          </button>
+          <button type="button" class="btn btn-primary" id="dialogCopy">
+            <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.2" y="5.2" width="7.8" height="8" rx="2"/><path d="M10.8 5.2V4.4a1.6 1.6 0 0 0-1.6-1.6H4.2a1.6 1.6 0 0 0-1.6 1.6v4.4a1.6 1.6 0 0 0 1.6 1.6h.9"/></svg>
+            Copy Markdown
+          </button>
+        </div>
+      </footer>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
